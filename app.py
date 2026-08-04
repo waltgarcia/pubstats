@@ -415,11 +415,24 @@ Se realizó un análisis estadístico con el perfil **{info['nombre']}**.
             reporte_md += f"\n### Regresión lineal\n\nR² = {rg['r2']}, R² adj = {rg['r2_adj']}, n = {rg['n']}\n\n" + rg["tabla"].to_markdown()
 
         st.markdown(reporte_md)
-        st.download_button(
-            "⬇️ Descargar reporte (.md)", reporte_md,
-            file_name="reporte_estadistico.md", mime="text/markdown",
-            type="primary",
-        )
+        c_pdf, c_md = st.columns(2)
+        with c_md:
+            st.download_button(
+                "⬇️ Descargar reporte (.md)", reporte_md,
+                file_name="reporte_estadistico.md", mime="text/markdown",
+            )
+        with c_pdf:
+            try:
+                import reporte_pdf
+                pdf_bytes = reporte_pdf.generar_pdf(
+                    titulo, autores, df, perfil, st.session_state.resultados)
+                st.download_button(
+                    "📄 Descargar reporte (.pdf)", pdf_bytes,
+                    file_name="reporte_estadistico.pdf", mime="application/pdf",
+                    type="primary",
+                )
+            except Exception as e:
+                st.error(f"No se pudo generar el PDF: {e}")
 
 # ---------------------------------------------------------------------------
 # Tab 5 — Asistente conversacional

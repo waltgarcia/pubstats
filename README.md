@@ -26,8 +26,8 @@ nivel cuando necesites inferencia o modelado.
   visualización de clusters K-means — con zoom, hover y tooltips
 - **Asistente conversacional**: pregunta "¿qué sugieres?", "explica la p de X",
   "¿qué modelo puedo usar?" y recibe respuestas contextuales
-- **Reporte descargable** en Markdown, listo para adaptar a la sección de
-  Resultados de una publicación
+- **Reporte descargable en Markdown y PDF** (portada, métodos, resultados con
+  tablas formateadas), listo para adaptar a la sección de Resultados
 
 ## Instalación
 
@@ -85,7 +85,8 @@ pubstats/
 ├── app.py            # Interfaz Streamlit
 ├── perfiles.py       # Motores de análisis (3 perfiles)
 ├── graficas.py       # Gráficas dinámicas con Plotly
-├── chat.py           # Asistente conversacional (LLM + offline)
+├── reporte_pdf.py     # Generación de reporte en PDF (reportlab)
+├── chat.py            # Asistente conversacional (LLM + offline)
 ├── config_segura.py  # Manejo seguro de API keys y privacidad
 ├── run_pubstats.sh   # Lanzador
 ├── requirements.txt
