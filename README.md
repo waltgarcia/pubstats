@@ -19,10 +19,13 @@ nivel cuando necesites inferencia o modelado.
 ## Características
 
 - **Subida de CSV** (coma, punto y coma o tabulador; auto-detección de tipos)
-- **Interpretación automática** en español de los resultados
+- **Interpretación automática** en español de los resultados, con lenguaje de
+  publicación (AUC "aceptable", SMD con convención 0.2/0.5/0.8, HR ajustados)
+- **Gráficas dinámicas e interactivas (Plotly)**: histogramas, boxplots por
+  grupo, matriz de correlación, scatter matrix, curva de Kaplan-Meier y
+  visualización de clusters K-means — con zoom, hover y tooltips
 - **Asistente conversacional**: pregunta "¿qué sugieres?", "explica la p de X",
   "¿qué modelo puedo usar?" y recibe respuestas contextuales
-- **Gráficas**: histogramas, boxplots por grupo, matriz de correlación
 - **Reporte descargable** en Markdown, listo para adaptar a la sección de
   Resultados de una publicación
 
@@ -81,7 +84,10 @@ individuales de tu CSV permanecen siempre en tu máquina.
 pubstats/
 ├── app.py            # Interfaz Streamlit
 ├── perfiles.py       # Motores de análisis (3 perfiles)
+├── graficas.py       # Gráficas dinámicas con Plotly
 ├── chat.py           # Asistente conversacional (LLM + offline)
+├── config_segura.py  # Manejo seguro de API keys y privacidad
+├── run_pubstats.sh   # Lanzador
 ├── requirements.txt
 └── ejemplo_ensayo_clinico.csv
 ```

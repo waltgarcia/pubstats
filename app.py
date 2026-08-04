@@ -304,62 +304,78 @@ with tab_analisis:
                 st.write(f"k={cl['k']} · n={cl['n']} · inercia={cl['inercia']}")
                 st.write(f"Distribución: {cl['n_por_cluster']}")
                 st.dataframe(cl["centroides"], use_container_width=True)
+                if cl.get("grafica"):
+                    import graficas
+                    st.plotly_chart(graficas.kmeans_dinamico(cl),
+                                    use_container_width=True)
+                    g = cl["grafica"]
+                    st.info(f"**Interpretación:** cada punto es una observación en el plano "
+                            f"({g['x']} × {g['y']}). Los colores son los {cl['k']} grupos "
+                            f"automáticos. Observa qué grupo concentra los valores más altos "
+                            f"de cada variable en la tabla de centroides.")
 
 # ---------------------------------------------------------------------------
-# Tab 3 — Gráficas
+# Tab 3 — Gráficas dinámicas (Plotly)
 # ---------------------------------------------------------------------------
 with tab_graficas:
-    st.subheader("Gráficas exploratorias")
+    st.subheader("Gráficas dinámicas (interactivas)")
+    st.caption("Haz zoom, pasa el cursor sobre los puntos y explora con las "
+               "herramientas de la esquina superior derecha.")
     num_cols = df.select_dtypes(include=np.number).columns.tolist()
     cat_cols = [c for c in df.columns if c not in num_cols]
 
     if not num_cols:
         st.warning("Se necesitan variables numéricas para gráficas.")
     else:
-        c1, c2 = st.columns(2)
-        hist_col = c1.selectbox("Variable para histograma", num_cols)
-        if cat_cols:
-            box_by = c2.selectbox("Agrupar boxplot por", ["(ninguno)"] + cat_cols)
-        else:
-            box_by = "(ninguno)"
-
         try:
-            import matplotlib.pyplot as plt
-            import seaborn as sns
-            sns.set_theme(style="whitegrid")
+            import graficas
 
-            fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
-            sns.histplot(df[hist_col].dropna(), kde=True, ax=axes[0], color="#D6007A")
-            axes[0].set_title(f"Histograma: {hist_col}")
-            if box_by != "(ninguno)":
-                sns.boxplot(data=df, x=box_by, y=hist_col, ax=axes[1], palette="Set2")
-                axes[1].set_title(f"{hist_col} por {box_by}")
-            else:
-                sns.boxplot(data=df[hist_col], ax=axes[1], color="#D6007A")
-                axes[1].set_title(f"Boxplot: {hist_col}")
-            plt.tight_layout()
-            st.pyplot(fig)
+            # --- Histograma ---
+            st.markdown("### 📊 Histograma")
+            c1, c2 = st.columns([2, 1])
+            hist_col = c1.selectbox("Variable", num_cols, key="hist_col")
+            st.plotly_chart(graficas.histograma_dinamico(df, hist_col),
+                            use_container_width=True)
+
+            # --- Boxplot ---
+            st.markdown("### 📦 Boxplot")
+            c3, c4 = st.columns([2, 1])
+            box_col = c3.selectbox("Variable numérica", num_cols, key="box_num")
+            box_cat = c4.selectbox("Agrupar por (opcional)", ["(sin agrupar)"] + cat_cols,
+                                   key="box_cat")
+            st.plotly_chart(
+                graficas.boxplot_dinamico(df, box_col,
+                                          None if box_cat == "(sin agrupar)" else box_cat),
+                use_container_width=True)
+
+            # --- Matriz de correlación ---
+            if len(num_cols) >= 2:
+                st.markdown("### 🔗 Matriz de correlación")
+                st.plotly_chart(graficas.matriz_correlacion(df, num_cols),
+                                use_container_width=True)
+
+            # --- Scatter matrix ---
+            if 2 <= len(num_cols) <= 6:
+                st.markdown("### 🔬 Relaciones entre variables")
+                st.plotly_chart(graficas.scatter_pairs_dinamico(df, num_cols),
+                                use_container_width=True)
+
+            # --- Curva de supervivencia (si aplica) ---
+            time_cols = [c for c in num_cols if any(k in c.lower()
+                         for k in ["time", "tiempo", "dias", "days", "meses",
+                                   "months", "follow", "segui"])]
+            if time_cols and cat_cols:
+                st.markdown("### ⏳ Curva de supervivencia")
+                c5, c6 = st.columns(2)
+                tcol = c5.selectbox("Tiempo", time_cols, key="surv_time")
+                ecol = c6.selectbox("Evento", cat_cols, key="surv_ev")
+                fig_km = graficas.curva_kaplan_meier(df, tcol, ecol)
+                if fig_km is not None:
+                    st.plotly_chart(fig_km, use_container_width=True)
+                else:
+                    st.info("No se pudo generar la curva — revisa las columnas de tiempo/evento.")
         except Exception as e:
-            st.error(f"No se pudo generar la gráfica: {e}")
-
-        if len(num_cols) >= 2:
-            st.markdown("#### Matriz de correlación")
-            try:
-                import matplotlib.pyplot as plt
-                fig, ax = plt.subplots(figsize=(8, 6))
-                corr = df[num_cols].corr()
-                im = ax.imshow(corr, cmap="RdBu_r", vmin=-1, vmax=1)
-                ax.set_xticks(range(len(num_cols))); ax.set_xticklabels(num_cols, rotation=45, ha="right")
-                ax.set_yticks(range(len(num_cols))); ax.set_yticklabels(num_cols)
-                for i in range(len(num_cols)):
-                    for j in range(len(num_cols)):
-                        ax.text(j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center", fontsize=8)
-                plt.colorbar(im, ax=ax)
-                plt.title("Matriz de correlación")
-                plt.tight_layout()
-                st.pyplot(fig)
-            except Exception as e:
-                st.error(f"No se pudo generar la matriz: {e}")
+            st.error(f"No se pudieron generar las gráficas: {e}")
 
 # ---------------------------------------------------------------------------
 # Tab 4 — Reporte

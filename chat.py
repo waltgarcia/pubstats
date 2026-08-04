@@ -123,18 +123,40 @@ def interpretar_resultados(perfil: str, resultados: Dict[str, Any]) -> str:
         modelos = resultados.get("modelos") or {}
         if modelos.get("logistica"):
             m = modelos["logistica"]
+            auc_txt = ("buena discriminación" if m["auc"] >= 0.8
+                       else "discriminación aceptable" if m["auc"] >= 0.7
+                       else "discriminación limitada")
             partes.append(f"La regresión logística para {m['outcome']} alcanzó un "
-                          f"AUC de {m['auc']} con {m['n']} observaciones.")
+                          f"AUC de {m['auc']} ({auc_txt}) con {m['n']} observaciones; "
+                          f"los OR con IC95% en la tabla indican la fuerza y dirección "
+                          f"de cada predictor ajustado por los demás.")
+        if modelos.get("cox"):
+            m = modelos["cox"]
+            partes.append(f"El modelo de Cox estimó hazard ratios ajustados para "
+                          f"{len(m['predictores'])} predictores (n={m['n']}); "
+                          f"HR>1 = mayor riesgo del evento, HR<1 = protector.")
         if modelos.get("supervivencia"):
             m = modelos["supervivencia"]
             partes.append(f"La mediana de supervivencia fue {m['mediana_supervivencia']} "
                           f"unidades de {m['time']}.")
+        if modelos.get("meta"):
+            m = modelos["meta"]
+            direccion = ("a favor del primer nivel" if m["smd_pooled"] > 0
+                         else "a favor del segundo nivel" if m["smd_pooled"] < 0
+                         else "sin diferencia clara")
+            partes.append(f"El meta-análisis combinó {m['k_estudios']} comparaciones en "
+                          f"un SMD pooled de {m['smd_pooled']} (IC95% {m['ic95'][0]} a "
+                          f"{m['ic95'][1]}, p={m['p']}) — {direccion}. "
+                          f"Por convención, |SMD|≈0.2 pequeño, 0.5 mediano, 0.8 grande.")
         if modelos.get("pca"):
             partes.append(f"El PCA explicó {modelos['pca']['varianza_acumulada']*100:.1f}% "
-                          "de la varianza total.")
+                          "de la varianza total — las cargas indican qué variables "
+                          "definen cada componente.")
         if modelos.get("clusters"):
-            partes.append(f"El clustering identificó {modelos['clusters']['k']} grupos "
-                          "de pacientes.")
+            m = modelos["clusters"]
+            partes.append(f"El clustering identificó {m['k']} grupos de pacientes "
+                          f"(n={m['n']}); revisa los centroides para nombrar cada grupo "
+                          f"por su perfil clínico dominante.")
     return " ".join(partes)
 
 

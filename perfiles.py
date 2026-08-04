@@ -486,10 +486,20 @@ class AnalisisSuperAvanzado:
         km = KMeans(n_clusters=best_k, n_init=10, random_state=42)
         labels = km.fit_predict(X)
         centroides = pd.DataFrame(km.cluster_centers_, columns=cols["num"]).round(2)
+        # Guardar datos para graficar: etiquetas + variables originales escaladas
+        # (las primeras 2 variables numéricas como ejes del scatter)
+        grafica_cols = cols["num"][:2]
+        grafica_df = d[grafica_cols].copy()
+        grafica_df["cluster"] = labels.astype(str)
+        grafica_df["cluster_int"] = labels
         return {"k": best_k, "n": int(len(d)),
                 "inercia": round(float(km.inertia_), 2),
                 "centroides": centroides,
-                "n_por_cluster": pd.Series(labels).value_counts().sort_index().to_dict()}
+                "n_por_cluster": pd.Series(labels).value_counts().sort_index().to_dict(),
+                "grafica": {
+                    "x": grafica_cols[0], "y": grafica_cols[1],
+                    "df": grafica_df,
+                }}
 
 
 # ---------------------------------------------------------------------------
